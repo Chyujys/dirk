@@ -17,6 +17,16 @@ return new class extends Migration
             $table->integer('quantity');
             $table->decimal('price', 8, 2);
             $table->year('publication_year');
+            $table->string('publisher')->nullable();
+            $table->string('language')->default('English');
+            $table->integer('pages')->nullable();
+            $table->text('description')->nullable();
+            $table->string('edition')->nullable();
+            $table->string('format')->default('Paperback');
+            $table->string('condition')->default('New');
+            $table->string('shelf_location')->nullable();
+            $table->integer('available_copies')->default(0);
+            $table->integer('total_copies')->default(0);
             $table->timestamps();
         });
     }

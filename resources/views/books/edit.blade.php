@@ -166,6 +166,116 @@
         box-shadow: 0 0 0 4px rgba(245, 101, 101, 0.1) !important;
     }
     
+    /* Image Upload Styles */
+    .image-upload-section {
+        background: #f8fafc;
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 30px;
+    }
+
+    .current-image-container {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .current-image {
+        max-width: 250px;
+        max-height: 350px;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        margin: 0 auto 20px;
+        display: block;
+    }
+
+    .image-upload-container {
+        border: 3px dashed #cbd5e0;
+        border-radius: 14px;
+        padding: 30px;
+        text-align: center;
+        background: #ffffff;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+
+    .image-upload-container:hover {
+        border-color: #667eea;
+        background: #f7faff;
+    }
+
+    .image-upload-container.dragover {
+        border-color: #667eea;
+        background: #eef2ff;
+        transform: scale(1.02);
+    }
+
+    .image-preview {
+        max-width: 250px;
+        max-height: 350px;
+        margin: 20px auto;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .upload-icon {
+        font-size: 48px;
+        color: #667eea;
+        margin-bottom: 15px;
+    }
+
+    .upload-text {
+        color: #718096;
+        font-size: 14px;
+    }
+
+    .file-input {
+        display: none;
+    }
+
+    .btn-image-action {
+        padding: 10px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        margin: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-change-image {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-change-image:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-remove-image {
+        background: #f56565;
+        color: white;
+    }
+
+    .btn-remove-image:hover {
+        background: #e53e3e;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(245, 101, 101, 0.3);
+    }
+
+    .btn-cancel-upload {
+        background: #718096;
+        color: white;
+    }
+
+    .btn-cancel-upload:hover {
+        background: #4a5568;
+    }
+    
     .form-actions {
         display: flex;
         justify-content: space-between;
@@ -276,11 +386,62 @@
             </h4>
         </div>
 
-        <form action="{{ route('books.update', $book) }}" method="POST">
+        <form action="{{ route('books.update', $book) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
             <div class="form-section">
+
+                <!-- Image Section -->
+                <div class="section-title">
+                    <i class="bi bi-image section-icon"></i>
+                    Book Cover Image
+                </div>
+
+                <div class="image-upload-section">
+                    <!-- Current Image Display -->
+                    @if($book->image)
+                    <div id="currentImageContainer" class="current-image-container">
+                        <img src="{{ asset('storage/' . $book->image) }}" alt="{{ $book->title }}" class="current-image">
+                        <div>
+                            <button type="button" class="btn-image-action btn-change-image" onclick="showUploadSection()">
+                                <i class="bi bi-arrow-repeat"></i> Change Image
+                            </button>
+                            <button type="button" class="btn-image-action btn-remove-image" onclick="removeCurrentImage()">
+                                <i class="bi bi-trash"></i> Remove Image
+                            </button>
+                        </div>
+                    </div>
+                    @endif
+
+                    <!-- Upload New Image Section -->
+                    <div class="image-upload-container" id="imageUploadContainer" 
+                         style="{{ $book->image ? 'display: none;' : '' }}" 
+                         onclick="document.getElementById('imageInput').click()">
+                        <div id="uploadPlaceholder">
+                            <div class="upload-icon">📚</div>
+                            <h5 style="color: #2d3748; margin-bottom: 10px;">Click to upload new book cover</h5>
+                            <p class="upload-text">or drag and drop here</p>
+                            <p class="upload-text text-muted">PNG, JPG, GIF up to 2MB</p>
+                        </div>
+                        <div id="imagePreviewContainer" style="display: none;">
+                            <img id="imagePreview" src="" alt="Preview" class="image-preview">
+                            <br>
+                            <button type="button" class="btn-image-action btn-cancel-upload" onclick="cancelNewImage(event)">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <input type="file" name="image" id="imageInput" class="file-input" accept="image/*" onchange="previewImage(event)">
+                    <input type="hidden" name="remove_image" id="removeImageInput" value="0">
+                    
+                    @error('image')
+                        <div class="invalid-feedback" style="display: block; text-align: center; margin-top: 10px;">
+                            {{ $message }}
+                        </div>
+                    @enderror
+                </div>
 
                 <!-- Basic Information Section -->
                 <div class="section-title">
@@ -464,4 +625,73 @@
 
     </div>
 </div>
+
+<script>
+// Show upload section when changing image
+function showUploadSection() {
+    document.getElementById('currentImageContainer').style.display = 'none';
+    document.getElementById('imageUploadContainer').style.display = 'block';
+}
+
+// Remove current image permanently
+function removeCurrentImage() {
+    if (confirm('Are you sure you want to remove the current image?')) {
+        document.getElementById('removeImageInput').value = '1';
+        document.getElementById('currentImageContainer').style.display = 'none';
+        document.getElementById('imageUploadContainer').style.display = 'block';
+    }
+}
+
+// Preview new image
+function previewImage(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('imagePreview').src = e.target.result;
+            document.getElementById('uploadPlaceholder').style.display = 'none';
+            document.getElementById('imagePreviewContainer').style.display = 'block';
+        }
+        reader.readAsDataURL(file);
+    }
+}
+
+// Cancel new image upload
+function cancelNewImage(event) {
+    event.stopPropagation();
+    document.getElementById('imageInput').value = '';
+    document.getElementById('imagePreview').src = '';
+    document.getElementById('uploadPlaceholder').style.display = 'block';
+    document.getElementById('imagePreviewContainer').style.display = 'none';
+    
+    @if($book->image)
+    document.getElementById('currentImageContainer').style.display = 'block';
+    document.getElementById('imageUploadContainer').style.display = 'none';
+    @endif
+}
+
+// Drag and drop functionality
+const container = document.getElementById('imageUploadContainer');
+
+container.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    container.classList.add('dragover');
+});
+
+container.addEventListener('dragleave', () => {
+    container.classList.remove('dragover');
+});
+
+container.addEventListener('drop', (e) => {
+    e.preventDefault();
+    container.classList.remove('dragover');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        document.getElementById('imageInput').files = files;
+        previewImage({ target: { files: files } });
+    }
+});
+</script>
+
 @endsection
